@@ -97,6 +97,8 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
                 }
             },
             WlKeyboardEvent::Leave { surface, .. } => {
+                seat_state.modifiers = ModifiersState::empty();
+                seat_state.modifiers_pending = false;
                 let window_id = wayland::make_wid(&surface);
 
                 // NOTE: we should drop the repeat regardless whether it was for the present
@@ -138,6 +140,7 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
                     keyboard_state,
                     &mut state.events_sink,
                     data,
+                    seat_state.modifiers,
                     key,
                     ElementState::Pressed,
                     false,
@@ -190,6 +193,7 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
                             keyboard_state,
                             &mut state.events_sink,
                             data,
+                            seat_state.modifiers,
                             repeat_keycode,
                             ElementState::Pressed,
                             true,
@@ -210,6 +214,7 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
                     keyboard_state,
                     &mut state.events_sink,
                     data,
+                    seat_state.modifiers,
                     key,
                     ElementState::Released,
                     false,
@@ -362,6 +367,7 @@ fn key_input(
     keyboard_state: &mut KeyboardState,
     event_sink: &mut EventSink,
     data: &KeyboardData,
+    modifiers: ModifiersState,
     keycode: u32,
     state: ElementState,
     repeat: bool,
@@ -375,6 +381,6 @@ fn key_input(
     if let Some(mut key_context) = keyboard_state.xkb_context.key_context() {
         let event = key_context.process_key_event(keycode, state, repeat);
         let event = WindowEvent::KeyboardInput { device_id, event, is_synthetic: false };
-        event_sink.push_window_event(event, window_id);
+        event_sink.push_input_event(event, window_id, &data.seat, modifiers);
     }
 }

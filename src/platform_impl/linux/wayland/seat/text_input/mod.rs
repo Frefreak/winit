@@ -4,6 +4,7 @@ use sctk::globals::GlobalData;
 use sctk::reexports::client::{Connection, Proxy, QueueHandle};
 
 use sctk::reexports::client::globals::{BindError, GlobalList};
+use sctk::reexports::client::protocol::wl_seat::WlSeat;
 use sctk::reexports::client::protocol::wl_surface::WlSurface;
 use sctk::reexports::client::{delegate_dispatch, Dispatch};
 use sctk::reexports::protocols::wp::text_input::zv3::client::zwp_text_input_manager_v3::ZwpTextInputManagerV3;
@@ -133,9 +134,17 @@ impl Dispatch<ZwpTextInputV3, TextInputData, WinitState> for TextInputState {
 
                 // Send `Commit`.
                 if let Some(text) = text_input_data.pending_commit.take() {
-                    state
-                        .events_sink
-                        .push_window_event(WindowEvent::Ime(Ime::Commit(text)), window_id);
+                    let modifiers = state
+                        .seats
+                        .get(&data.seat.id())
+                        .map(|seat| seat.modifiers)
+                        .unwrap_or_default();
+                    state.events_sink.push_input_event(
+                        WindowEvent::Ime(Ime::Commit(text)),
+                        window_id,
+                        &data.seat,
+                        modifiers,
+                    );
                 }
 
                 // Send preedit.
@@ -173,9 +182,15 @@ impl ZwpTextInputV3Ext for ZwpTextInputV3 {
 }
 
 /// The Data associated with the text input.
-#[derive(Default)]
 pub struct TextInputData {
+    seat: WlSeat,
     inner: std::sync::Mutex<TextInputDataInner>,
+}
+
+impl TextInputData {
+    pub fn new(seat: WlSeat) -> Self {
+        Self { seat, inner: Default::default() }
+    }
 }
 
 #[derive(Default)]

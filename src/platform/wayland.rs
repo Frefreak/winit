@@ -18,6 +18,7 @@ use std::ffi::c_void;
 use std::ptr::NonNull;
 
 use crate::event_loop::{ActiveEventLoop, EventLoop, EventLoopBuilder};
+use crate::keyboard::ModifiersState;
 use crate::monitor::MonitorHandle;
 use crate::window::{Window, WindowAttributes};
 
@@ -27,12 +28,29 @@ pub use crate::window::Theme;
 pub trait ActiveEventLoopExtWayland {
     /// True if the [`ActiveEventLoop`] uses Wayland.
     fn is_wayland(&self) -> bool;
+
+    /// Name and modifiers of the seat that generated the current keyboard,
+    /// pointer or IME commit event. Returns None outside these callbacks,
+    /// on other backends, or if the seat is unnamed or has disappeared.
+    fn wayland_input_seat(&self) -> Option<(String, ModifiersState)>;
 }
 
 impl ActiveEventLoopExtWayland for ActiveEventLoop {
     #[inline]
     fn is_wayland(&self) -> bool {
         self.p.is_wayland()
+    }
+
+    fn wayland_input_seat(&self) -> Option<(String, ModifiersState)> {
+        match &self.p {
+            #[cfg(x11_platform)]
+            crate::platform_impl::ActiveEventLoop::X(_) => None,
+            crate::platform_impl::ActiveEventLoop::Wayland(target) => {
+                let state = target.state.borrow();
+                let (seat, modifiers) = state.current_input.as_ref()?;
+                Some((state.seat_state.info(seat)?.name?, *modifiers))
+            },
+        }
     }
 }
 

@@ -125,17 +125,23 @@ impl PointerHandler for WinitState {
                 },
                 // Regular events on the main surface.
                 PointerEventKind::Enter { .. } => {
-                    self.events_sink
-                        .push_window_event(WindowEvent::CursorEntered { device_id }, window_id);
+                    self.events_sink.push_input_event(
+                        WindowEvent::CursorEntered { device_id },
+                        window_id,
+                        seat,
+                        seat_state.modifiers,
+                    );
 
                     window.pointer_entered(Arc::downgrade(themed_pointer));
 
                     // Set the currently focused surface.
                     pointer.winit_data().inner.lock().unwrap().surface = Some(window_id);
 
-                    self.events_sink.push_window_event(
+                    self.events_sink.push_input_event(
                         WindowEvent::CursorMoved { device_id, position },
                         window_id,
+                        seat,
+                        seat_state.modifiers,
                     );
                 },
                 PointerEventKind::Leave { .. } => {
@@ -144,13 +150,19 @@ impl PointerHandler for WinitState {
                     // Remove the active surface.
                     pointer.winit_data().inner.lock().unwrap().surface = None;
 
-                    self.events_sink
-                        .push_window_event(WindowEvent::CursorLeft { device_id }, window_id);
+                    self.events_sink.push_input_event(
+                        WindowEvent::CursorLeft { device_id },
+                        window_id,
+                        seat,
+                        seat_state.modifiers,
+                    );
                 },
                 PointerEventKind::Motion { .. } => {
-                    self.events_sink.push_window_event(
+                    self.events_sink.push_input_event(
                         WindowEvent::CursorMoved { device_id, position },
                         window_id,
+                        seat,
+                        seat_state.modifiers,
                     );
                 },
                 ref kind @ PointerEventKind::Press { button, serial, .. }
@@ -164,9 +176,11 @@ impl PointerHandler for WinitState {
                     } else {
                         ElementState::Released
                     };
-                    self.events_sink.push_window_event(
+                    self.events_sink.push_input_event(
                         WindowEvent::MouseInput { device_id, state, button },
                         window_id,
+                        seat,
+                        seat_state.modifiers,
                     );
                 },
                 PointerEventKind::Axis { horizontal, vertical, .. } => {
@@ -209,9 +223,11 @@ impl PointerHandler for WinitState {
                         )
                     };
 
-                    self.events_sink.push_window_event(
+                    self.events_sink.push_input_event(
                         WindowEvent::MouseWheel { device_id, delta, phase },
                         window_id,
+                        seat,
+                        seat_state.modifiers,
                     )
                 },
             }

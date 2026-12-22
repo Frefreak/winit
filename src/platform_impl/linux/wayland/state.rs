@@ -54,6 +54,8 @@ pub struct WinitState {
     /// The seat state responsible for all sorts of input.
     pub seat_state: SeatState,
 
+    pub current_input: Option<super::event_loop::sink::InputSeat>,
+
     /// The shm for software buffers, such as cursors.
     pub shm: Shm,
 
@@ -164,6 +166,7 @@ impl WinitState {
             subcompositor_state: subcompositor_state.map(Arc::new),
             output_state,
             seat_state,
+            current_input: None,
             shm,
             custom_cursor_pool,
 

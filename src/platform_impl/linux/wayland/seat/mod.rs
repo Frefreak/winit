@@ -138,7 +138,7 @@ impl SeatHandler for WinitState {
             seat_state.text_input = Some(Arc::new(text_input_state.get_text_input(
                 &seat,
                 queue_handle,
-                TextInputData::default(),
+                TextInputData::new(seat.clone()),
             )));
         }
     }
@@ -193,6 +193,8 @@ impl SeatHandler for WinitState {
             },
             SeatCapability::Keyboard => {
                 seat_state.keyboard_state = None;
+                seat_state.modifiers = ModifiersState::empty();
+                seat_state.modifiers_pending = false;
                 self.on_keyboard_destroy(&seat.id());
             },
             _ => (),
